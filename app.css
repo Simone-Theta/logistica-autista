@@ -53,3 +53,4 @@ tr:hover td{background:#f8faff}
 .login{max-width:360px;margin:12vh auto;background:#fff;border:1px solid #dde1e8;border-radius:14px;padding:24px}
 .login input{width:100%;margin:4px 0 12px}
 .err{color:#b3261e;font-size:13px;min-height:18px}
+.addr{display:flex;gap:6px;margin-bottom:6px}.addr select{flex:1;min-width:0}.addr .etic{width:130px}
