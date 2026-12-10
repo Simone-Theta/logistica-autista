@@ -23,11 +23,11 @@ $("h").innerHTML=[["Cartellini_Mod0704.html","Cartellino prodotto lavorato","Cre
 ["autista.html","Vista autista","Giro del giorno, navigazione e conferma consegne."]].map(([h,t,d])=>`<a href="${h}"><b>${t}</b><span>${d}</span></a>`).join("");
 }
 function login(){
-$("m").innerHTML=`<form class="login" id="f"><h1 style="margin-top:0">Accedi</h1><label>Email<input type="email" id="e" required autocomplete="username"></label>
+$("m").innerHTML=`<form class="login" id="f"><h1 style="margin-top:0">Accedi</h1><label>Utente<input type="text" id="e" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
 <label>Password<input type="password" id="p" required autocomplete="current-password"></label><div class="err" id="er"></div><button class="p" style="width:100%">Entra</button></form>`;
 $("f").onsubmit=async ev=>{ev.preventDefault(); $("er").textContent="";
-const {error}=await sb.auth.signInWithPassword({email:$("e").value.trim(),password:$("p").value});
-if(error){$("er").textContent="Email o password non corrette."; return;}
+const {error}=await sb.auth.signInWithPassword({email:(u=>u.includes("@")?u:u+"@allt.local")($("e").value.trim().toLowerCase()),password:$("p").value});
+if(error){$("er").textContent="Utente o password non corretti."; return;}
 const n=par.get("next"); location.href=n&&!/^[a-z]+:|^\/\//i.test(n)?n:"index.html";
 };
 }
