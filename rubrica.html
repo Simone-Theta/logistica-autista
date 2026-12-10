@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rubrica clienti</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css"></head>
+<body><main>
+<h1>Rubrica clienti</h1>
+<div class="card row"><input id="q" type="search" placeholder="Cerca cliente o indirizzo…" style="flex:1;min-width:220px"><label class="muted"><input type="checkbox" id="soloSenza"> solo senza indirizzo</label><button id="bNew" class="p">Nuovo cliente</button></div>
+<div class="muted" id="info" style="margin-bottom:8px"></div>
+<div id="lista"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<script>
+(async()=>{
+const ses=await SBX.requireLogin(); if(!ses)return; SBX.nav("rubrica",ses.user.email);
+const $=id=>document.getElementById(id), esc=SBX.esc, sb=SBX.sb;
+let clienti=[], ind=new Map(), aperto=null;
+const err=e=>SBX.toast("Errore: "+(e.message||e));
+async function carica(){
+clienti=await SBX.fetchAll(()=>sb.from("clienti").select("nome").order("nome"));
+const r=await SBX.fetchAll(()=>sb.from("indirizzi_cliente").select("id,cliente,etichetta,indirizzo,predefinito").order("created_at"));
+ind=new Map(); r.forEach(x=>{if(!ind.has(x.cliente))ind.set(x.cliente,[]); ind.get(x.cliente).push(x)});
+}
+function disegna(){
+const toks=$("q").value.trim().toUpperCase().split(/\s+/).filter(Boolean), senza=$("soloSenza").checked;
+const l=clienti.filter(c=>{const a=ind.get(c.nome)||[]; if(senza&&a.length)return false; const h=(c.nome+" "+a.map(x=>x.indirizzo+" "+x.etichetta).join(" ")).toUpperCase(); return toks.every(t=>h.includes(t))});
+$("info").textContent=l.length+" clienti su "+clienti.length+" · "+clienti.filter(c=>!(ind.get(c.nome)||[]).length).length+" senza indirizzo";
+$("lista").innerHTML=l.slice(0,200).map(c=>{
+const a=ind.get(c.nome)||[], open=aperto===c.nome;
+return `<div class="tappa" data-c="${esc(c.nome)}"><div class="h" data-a="apri" style="cursor:pointer"><b style="flex:1">${esc(c.nome)}</b><span class="muted">${a.length?a.length+" indirizz"+(a.length>1?"i":"o"):"nessun indirizzo"}</span></div>`+
+(open?`<div class="b">`+a.map(x=>`<div class="addr" data-id="${x.id}"><input class="etic" value="${esc(x.etichetta)}" title="Nome"><input class="ind" style="flex:1;margin:0" value="${esc(x.indirizzo)}"><button class="sm ${x.predefinito?"ok":""}" data-a="def" title="Indirizzo principale">${x.predefinito?"★ principale":"☆"}</button><button class="sm d" data-a="del" title="Elimina">✕</button></div>`).join("")+
+`<div class="addr"><input class="etic" id="nE" placeholder="Nome (es. Magazzino)"><input id="nI" style="flex:1" placeholder="Nuovo indirizzo (via, CAP, città)"><button class="sm p" data-a="add">Aggiungi</button></div></div>`:"")+`</div>`;
+}).join("")+(l.length>200?`<div class="muted">Mostrati 200 di ${l.length}: affina la ricerca.</div>`:"");
+}
+$("q").oninput=disegna; $("soloSenza").onchange=disegna;
+$("lista").addEventListener("click",async e=>{
+const card=e.target.closest(".tappa"); if(!card)return; const nome=card.dataset.c, b=e.target.closest("button"), row=e.target.closest(".addr");
+try{
+if(!b){ if(e.target.closest("[data-a=apri]")){aperto=aperto===nome?null:nome; disegna();} return; }
+const a=b.dataset.a;
+if(a==="add"){ const v=card.querySelector("#nI").value.trim(); if(!v)return; const l=ind.get(nome)||[]; const et=card.querySelector("#nE").value.trim()||(l.length?"Sede "+(l.length+1):"Sede");
+const {error}=await sb.from("indirizzi_cliente").insert({cliente:nome,etichetta:et,indirizzo:v,predefinito:!l.length}); if(error)throw error; await carica(); disegna(); SBX.toast("Indirizzo aggiunto"); }
+else if(a==="del"){ if(!confirm("Eliminare questo indirizzo?"))return; const {error}=await sb.from("indirizzi_cliente").delete().eq("id",row.dataset.id); if(error)throw error; await carica(); disegna(); }
+else if(a==="def"){ let r=await sb.from("indirizzi_cliente").update({predefinito:false}).eq("cliente",nome); if(r.error)throw r.error; r=await sb.from("indirizzi_cliente").update({predefinito:true}).eq("id",row.dataset.id); if(r.error)throw r.error; await carica(); disegna(); }
+}catch(x){err(x)}
+});
+$("lista").addEventListener("change",async e=>{
+const row=e.target.closest(".addr[data-id]"); if(!row)return; const f=e.target.classList.contains("etic")?"etichetta":e.target.classList.contains("ind")?"indirizzo":null; if(!f)return;
+const v=e.target.value.trim(); if(!v){SBX.toast("Campo vuoto: non salvato"); return carica().then(disegna);}
+const {error}=await sb.from("indirizzi_cliente").update({[f]:v}).eq("id",row.dataset.id); if(error)return err(error); SBX.toast("Salvato");
+});
+$("bNew").onclick=async()=>{
+const n=(prompt("Nome del nuovo cliente:")||"").trim().replace(/\s+/g," ").toUpperCase(); if(!n)return;
+const {error}=await sb.from("clienti").upsert({nome:n},{onConflict:"nome",ignoreDuplicates:true}); if(error)return err(error);
+await carica(); aperto=n; $("q").value=n; disegna();
+};
+try{await carica(); disegna()}catch(e){err(e)}
+})();
+</script></body></html>

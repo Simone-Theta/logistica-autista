@@ -19,7 +19,7 @@ return session;
 }
 const PAGINE = [["index.html", "Home", "home"], ["Cartellini_Mod0704.html", "Cartellino prodotto", "pf"],
 ["Identificazione_Materiale_Mod0702.html", "Materia prima", "mp"], ["storico.html", "Storico", "storico"],
-["viaggi.html", "Viaggi", "viaggi"], ["autista.html", "Autista", "autista"]];
+["viaggi.html", "Viaggi", "viaggi"], ["rubrica.html", "Rubrica", "rubrica"], ["autista.html", "Autista", "autista"]];
 function nav(attiva, email) {
 const st = document.createElement("style");
 st.textContent = `#gnav{position:fixed;top:0;left:0;right:0;height:42px;background:#1f4e79;color:#fff;display:flex;align-items:center;gap:4px;padding:0 10px;z-index:9999;font:14px system-ui,Segoe UI,Arial,sans-serif;overflow-x:auto;white-space:nowrap}
