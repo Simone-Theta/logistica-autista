@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identificazione Materiale – Mod.0702</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:#eef0f3;color:#1d2330}
+.app{display:grid;grid-template-columns:400px 1fr;height:100vh}
+.panel{background:#fff;border-right:1px solid #d5d9e0;overflow:auto;padding:16px 18px 24px}
+.panel h1{font-size:17px;margin:0 0 2px}
+.panel .sub{font-size:12px;color:#6b7385;margin-bottom:12px}
+fieldset{border:1px solid #dde1e8;border-radius:8px;margin:0 0 12px;padding:8px 12px 12px}
+legend{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#3b4560;padding:0 6px}
+label{display:block;font-size:12px;color:#4a536a;margin-top:8px}
+input[type=text],input[type=date],select,textarea{width:100%;padding:6px 8px;border:1px solid #c5cad5;border-radius:6px;font:inherit;font-size:14px;margin-top:2px;background:#fff}
+input:focus,textarea:focus,select:focus{outline:2px solid #5b8def;border-color:#5b8def}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q4{display:grid;grid-template-columns:1.3fr 1.3fr .7fr .8fr;gap:5px;margin-top:5px}
+.q4 input{margin-top:0;padding:6px 5px;font-size:13px}
+.q4h{font-size:11px;color:#6b7385;margin-top:6px}
+.hint{font-size:11px;color:#8a92a5;margin-top:4px}
+.btns{position:sticky;bottom:0;background:linear-gradient(#fff0,#fff 25%);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;border:1px solid #c5cad5;background:#fff;cursor:pointer}
+button.p{background:#1f5fd6;border-color:#1f5fd6;color:#fff}
+button:hover{filter:brightness(.95)}
+button:disabled{opacity:.6;cursor:wait}
+.sm{font-size:12px;padding:5px 9px;font-weight:600}
+.stage{overflow:auto;display:flex;justify-content:center;padding:20px}
+.page{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);flex:none}
+.page-in{transform-origin:0 0}
+.res{border:1px solid #c5cad5;border-radius:8px;margin-top:6px;max-height:260px;overflow:auto;background:#fff}
+.res .it{padding:6px 8px;border-bottom:1px solid #eef0f4;cursor:pointer;font-size:12px}
+.res .it:hover{background:#f2f6ff}
+.res .it b{font-size:13px}
+.res .it span{color:#6b7385}
+.res .more{padding:6px 8px;font-size:11px;color:#8a92a5}
+.sheet{display:grid;background:#fff;color:#000;font-family:Calibri,Carlito,Arial,sans-serif;border-left:2px solid #000;border-top:2px solid #000;width:max-content}
+.sheet>div{border-right:2px solid #000;border-bottom:2px solid #000;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;overflow:hidden;line-height:1.08;padding:0 3px;white-space:pre-wrap;word-break:break-word;min-width:0;min-height:0}
+.sheet .g{background:#d9d9d9}
+.sheet .l{justify-content:flex-start}
+.sheet .n{font-weight:400}
+.sheet .logo{padding:2px}
+.sheet .logo img{max-width:100%;max-height:100%;object-fit:contain}
+.sheet .rev{font-weight:400;justify-content:flex-end;text-align:right}
+.sheet .th{border-bottom-width:1px;border-right-width:1px}
+.sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printArea{position:fixed;left:-10000px;top:0;width:794px}
+#off{position:fixed;left:-10000px;top:0}
+.ppage{height:1100px;overflow:hidden;position:relative}
+.ppage .w{position:absolute;top:28px;left:50%;overflow:hidden}
+.ppage .w>.sheet{transform-origin:0 0}
+@media print{
+@page{size:A4 portrait;margin:0}
+html,body{background:#fff;margin:0;padding:0;height:auto;overflow:visible}
+.app{display:none!important}
+#printArea{position:static!important;left:auto!important;display:block}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<div class="app">
+<div class="panel">
+<h1>Identificazione materiale</h1>
+<div class="sub">Mod.0702 – compila i dati, l'anteprima si aggiorna da sola.</div>
+<fieldset><legend>Scegli materia prima dall'anagrafica</legend>
+<input type="text" id="q" placeholder="Cerca codice, descrizione, cliente o fornitore…" autocomplete="off">
+<div class="res" id="res" hidden></div>
+<div style="margin-top:8px"><button class="sm" id="bLoad">Aggiorna anagrafica (.xlsx)</button><input type="file" id="fLoad" accept=".xlsx,.xls" hidden></div>
+<div class="hint" id="anagInfo"></div>
+</fieldset>
+<fieldset><legend>Intestazione</legend>
+<label>Cliente<input type="text" id="cliente"></label>
+<label>Fornitore<input type="text" id="fornitore"></label>
+<label>Materiale conforme
+<select id="conforme"><option value="si">SI</option><option value="no">NO</option><option value="">(nessuna scelta)</option></select></label>
+<label>Fascia grigia sopra il materiale (facoltativa)<input type="text" id="fascia"></label>
+<label>Materiale (testo grande)
+<textarea id="materiale" rows="3"></textarea></label>
+</fieldset>
+<fieldset><legend>Dati materiale</legend>
+<label>Colore<input type="text" id="colore"></label>
+<label>Codice interno (se è in anagrafica compila materiale, cliente e fornitore)<input type="text" id="codint" autocomplete="off"></label>
+<label>Codice cliente<input type="text" id="codcli"></label>
+<label>Commessa<input type="text" id="commessa"></label>
+<label>Lotto materiale<input type="text" id="lotto"></label>
+<div class="row">
+<label>UB<input type="text" id="ub"></label>
+<label>Note<input type="text" id="note"></label>
+</div>
+</fieldset>
+<fieldset><legend>Quantità di materiale</legend>
+<div class="q4 q4h"><span>Data</span><span>Operatore</span><span>N° colli</span><span>Kg tot.</span></div>
+<div class="q4"><input type="date" id="d0"><input type="text" id="o0"><input type="text" id="n0"><input type="text" id="k0"></div>
+<div class="q4"><input type="date" id="d1"><input type="text" id="o1"><input type="text" id="n1"><input type="text" id="k1"></div>
+<div class="q4"><input type="date" id="d2"><input type="text" id="o2"><input type="text" id="n2"><input type="text" id="k2"></div>
+<div class="hint">La data della prima riga è quella di oggi in automatico (modificabile).</div>
+</fieldset>
+<fieldset><legend>Modulo</legend>
+<label>Dicitura modulo<input type="text" id="rev"></label>
+</fieldset>
+<div class="btns">
+<button class="p" id="bPdf">Scarica PDF</button>
+<button id="bPrint">Stampa</button>
+<button id="bNew">Nuovo</button>
+</div>
+</div>
+<div class="stage"><div class="page" id="page"><div class="page-in" id="pin"></div></div></div>
+</div>
+<div id="printArea"></div><div id="off"></div>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>const LOGO="logo.png";
+const ANAG0=[];
+const COLW=[8.43,10,10.7109375,9.5703125,8.28515625,8.43,6.85546875,7,9.7109375,9.85546875,11.42578125].map(w=>Math.round(w*7+5));
+const ROWH=[15,45,15.75,5.25,32.25,33.75,5.25,15,18.75,...Array(13).fill(15.75),57.75,46.5,46.5,34.5,34.5,42,6.75,26.25,25.5,...Array(6).fill(21.75)].map(h=>+(h*96/72).toFixed(2));
+const PT=96/72;
+const REV="Mod 0702. del 11/03/2021 Rev.02";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const BLANK={cliente:"",fornitore:"",conforme:"si",fascia:"",materiale:"",colore:"",codint:"",codcli:"",commessa:"",lotto:"",ub:"",note:"",
+d0:"",o0:"",n0:"",k0:"",d1:"",o1:"",n1:"",k1:"",d2:"",o2:"",n2:"",k2:"",rev:REV};
+const IDS=Object.keys(BLANK);
+const el=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fdateIT=s=>{if(!s)return"";const [y,m,d]=s.split("-");return `${d}/${m}/${y}`};
+/* anagrafica */
+let ANAG=ANAG0,ANAG_SRC="incorporata nel file ("+ANAG0.length+" materie prime)";
+try{const s=JSON.parse(localStorage.getItem("mod0702_anag")||"null");if(s&&s.rows&&s.rows.length){ANAG=s.rows;ANAG_SRC=s.src+" ("+s.rows.length+" materie prime)"}}catch(e){}
+let IDX=new Map();
+function indexAnag(){IDX=new Map();ANAG.forEach(r=>IDX.set(r[0].toUpperCase(),r));el("anagInfo").textContent="Anagrafica: "+ANAG_SRC}
+/* stato */
+let v=Object.assign({},BLANK);
+function fresh(){return Object.assign({},BLANK,{d0:today()})}
+function load(){try{const s=JSON.parse(localStorage.getItem("mod0702_item")||"null");if(s){v=Object.assign({},BLANK,s,{d0:today()});return}}catch(e){}v=fresh()}
+function save(){try{localStorage.setItem("mod0702_item",JSON.stringify(v))}catch(e){}}
+function readForm(){const o={};IDS.forEach(i=>{const e=el(i);if(e)o[i]=e.value});return o}
+function writeForm(){IDS.forEach(i=>{const e=el(i);if(e)e.value=v[i]??""})}
+/* foglio */
+let cells=[];
+function C(r1,c1,r2,c2,text,o={}){cells.push({r1,c1,r2,c2,text,...o})}
+function build(v){
+cells=[];
+C(1,1,3,2,"",{cls:"logo",img:1});
+C(1,3,3,10,"IDENTIFICAZIONE MATERIALE",{cls:"g",fs:36});
+C(1,11,3,11,v.rev,{cls:"rev",fs:11});
+C(4,1,4,11,"");
+C(5,1,5,1,"CLIENTE:",{cls:"g",fs:10.5});
+C(5,2,5,5,v.cliente,{fs:14,fit:1});
+C(5,6,5,7,"FORNITORE:",{cls:"g",fs:14});
+C(5,8,5,11,v.fornitore,{fs:14,fit:1});
+C(6,1,6,7,"MATERIALE CONFORME:",{cls:"g",fs:20});
+C(6,8,6,8,"SI",{fs:26,cls:"l"});
+C(6,9,6,9,v.conforme==="si"?"X":"",{fs:20});
+C(6,10,6,10,"NO",{fs:26,cls:"l"});
+C(6,11,6,11,v.conforme==="no"?"X":"",{fs:20});
+C(7,1,7,11,"");
+C(8,1,9,11,v.fascia,{cls:"g",fs:14,fit:1});
+C(10,1,22,11,v.materiale,{fs:44,fit:1});
+[["COLORE",28,"colore",57.75],["CODICE INT.",24,"codint"],["CODICE CLI.",24,"codcli"],["COMMESSA",24,"commessa"],["LOTTO MATERIALE:",18,"lotto"]].forEach(([t,fs,k],i)=>{
+C(23+i,1,23+i,3,t,{cls:"g n",fs});
+C(23+i,4,23+i,11,v[k],{fs:26,fit:1});
+});
+C(28,1,28,1,"UB:",{cls:"g n",fs:26});
+C(28,2,28,3,v.ub,{fs:24,fit:1});
+C(28,4,28,4,"NOTE",{cls:"g n l",fs:18});
+C(28,5,28,11,v.note,{fs:18,fit:1});
+C(29,1,29,11,"");
+C(30,1,30,11,"QUANTITA' DI MATERIALE",{cls:"g",fs:20});
+C(31,1,31,3,"DATA",{cls:"g n",fs:16});
+C(31,4,31,6,"OPERATORE",{cls:"g n",fs:14});
+C(31,7,31,8,"N° COLLI",{cls:"g n",fs:14});
+C(31,9,31,11,"KG TOT.",{cls:"g n",fs:14});
+for(let i=0;i<3;i++){const r=32+2*i;
+C(r,1,r+1,3,fdateIT(v["d"+i]),{fs:18,fit:1});
+C(r,4,r+1,6,v["o"+i],{fs:18,fit:1});
+C(r,7,r+1,8,v["n"+i],{fs:18,fit:1});
+C(r,9,r+1,11,v["k"+i],{fs:18,fit:1});
+}
+}
+function makeSheet(v){
+build(v);
+const sh=document.createElement("div");sh.className="sheet";
+sh.style.gridTemplateColumns=COLW.map(w=>w+"px").join(" ");
+sh.style.gridTemplateRows=ROWH.map(h=>h+"px").join(" ");
+cells.forEach(c=>{
+const d=document.createElement("div");
+d.style.gridArea=`${c.r1}/${c.c1}/${c.r2+1}/${c.c2+1}`;
+if(c.cls)d.className=c.cls;
+if(c.img){const i=document.createElement("img");i.src=LOGO;d.appendChild(i)}else d.textContent=c.text;
+if(c.fs)d.style.fontSize=c.fs*PT+"px";
+if(c.fit)d.dataset.fit=1;
+sh.appendChild(d);
+});
+return sh;
+}
+function fitSheet(sh){
+sh.querySelectorAll("[data-fit]").forEach(d=>{
+let fs=parseFloat(d.style.fontSize);
+const ok=()=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1;
+let n=0;while(!ok()&&fs>7&&n++<90){fs-=1;d.style.fontSize=fs+"px"}
+});
+}
+function renderPreview(){
+const pin=el("pin");pin.innerHTML="";pin.style.transform="none";
+const sh=makeSheet(v);pin.appendChild(sh);fitSheet(sh);scaleView();
+}
+function scaleView(){
+const sh=document.querySelector("#pin .sheet");if(!sh)return;
+const w=sh.offsetWidth,h=sh.offsetHeight,st=document.querySelector(".stage");
+const s=Math.min((st.clientHeight-40)/h,(st.clientWidth-40)/w,1.6);
+const pin=el("pin");pin.style.transform=`scale(${s})`;pin.style.width=w+"px";
+el("page").style.width=w*s+"px";el("page").style.height=h*s+"px";
+}
+window.addEventListener("resize",scaleView);
+function refresh(){writeForm();renderPreview();save();renderResults()}
+/* ricerca */
+let found=[];
+function renderResults(){
+const box=el("res"),q=el("q").value.trim().toUpperCase();
+if(!q){box.hidden=true;return}
+const toks=q.split(/\s+/);
+found=ANAG.filter(r=>{const h=(r[0]+" "+r[1]+" "+r[2]+" "+r[3]).toUpperCase();return toks.every(t=>h.includes(t))});
+found.sort((a,b)=>(b[0].toUpperCase().startsWith(q)-a[0].toUpperCase().startsWith(q))||a[0].localeCompare(b[0]));
+box.hidden=false;
+if(!found.length){box.innerHTML='<div class="more">Nessun risultato.</div>';return}
+box.innerHTML=found.slice(0,60).map(r=>`<div class="it" data-c="${esc(r[0])}"><b>${esc(r[0])}</b><br><span>${esc(r[1])}${r[3]?" · forn. "+esc(r[3]):""}${r[2]?" · cli. "+esc(r[2]):""}</span></div>`).join("")
++`<div class="more">${found.length>60?"Mostrati 60 di "+found.length+" – affina la ricerca.":found.length+" risultati"}</div>`;
+}
+function pick(code){
+const r=IDX.get(code.toUpperCase());
+v=Object.assign(fresh(),{rev:v.rev,conforme:"si"});
+if(r){v.codint=r[0];v.materiale=r[1];v.cliente=r[2];v.fornitore=r[3]}
+el("q").value="";el("res").hidden=true;refresh();
+}
+el("q").addEventListener("input",renderResults);
+el("q").addEventListener("keydown",e=>{if(e.key==="Enter"&&found.length){e.preventDefault();pick(found[0][0])}});
+el("res").addEventListener("click",e=>{const it=e.target.closest(".it");if(it)pick(it.dataset.c)});
+el("bNew").onclick=()=>{v=Object.assign(fresh(),{rev:v.rev});el("q").value="";el("res").hidden=true;refresh();el("q").focus()};
+el("bLoad").onclick=()=>el("fLoad").click();
+el("fLoad").onchange=async e=>{
+const f=e.target.files[0];if(!f)return;
+try{
+const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
+const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
+const h=rows[0].map(x=>String(x).trim().toLowerCase());
+const col=n=>h.findIndex(x=>x===n);
+const ic=col("codice articolo"),id=col("descrizione"),icl=col("cliente"),ifo=col("fornitore"),it=col("tipologia");
+if(ic<0||id<0)throw new Error("Colonne 'Codice Articolo' e 'Descrizione' non trovate nella prima riga.");
+const out=[];
+rows.slice(1).forEach(r=>{const c=String(r[ic]).trim();if(c&&(it<0||String(r[it]).trim().toLowerCase()==="materia prima"))out.push([c,String(r[id]).trim(),icl>=0?String(r[icl]).trim():"",ifo>=0?String(r[ifo]).trim():""])});
+ANAG=out;ANAG_SRC=f.name+" ("+out.length+" materie prime)";
+try{localStorage.setItem("mod0702_anag",JSON.stringify({rows:out,src:f.name}))}catch(_){}
+indexAnag();renderResults();
+}catch(err){alert("Impossibile leggere il file: "+err.message)}
+e.target.value="";
+};
+document.querySelectorAll(".panel input:not(#q):not(#fLoad),.panel textarea,.panel select").forEach(e=>e.addEventListener("input",()=>{v=readForm();renderPreview();save()}));
+el("codint").addEventListener("change",()=>{
+const r=IDX.get(el("codint").value.trim().toUpperCase());
+if(r){v=readForm();v.codint=r[0];v.materiale=r[1];v.cliente=r[2];v.fornitore=r[3];refresh()}
+});
+/* PDF / stampa */
+function offSheet(){const off=el("off");off.innerHTML="";const sh=makeSheet(v);off.appendChild(sh);fitSheet(sh);return sh}
+el("bPdf").onclick=async()=>{
+const b=el("bPdf");b.disabled=true;const t=b.textContent;b.textContent="Genero PDF…";
+try{
+const {jsPDF}=window.jspdf;
+const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+const PW=210,PH=297,M=7;
+const sh=offSheet();
+const cv=await html2canvas(sh,{scale:3,backgroundColor:"#ffffff",logging:false});
+const r=cv.width/cv.height;
+let h=PH-2*M,w=h*r;if(w>PW-2*M){w=PW-2*M;h=w/r}
+pdf.addImage(cv.toDataURL("image/jpeg",.95),"JPEG",(PW-w)/2,M,w,h);
+el("off").innerHTML="";
+const clean=s=>String(s||"").replace(/[^\w.\-]+/g,"_");
+pdf.save("Identificazione_materiale_"+clean(v.codint||"materiale")+(v.lotto?"_"+clean(v.lotto):"")+".pdf");
+}catch(e){alert("Errore nella creazione del PDF: "+e.message+"\nUsa il pulsante Stampa e scegli 'Salva come PDF'.")}
+b.disabled=false;b.textContent=t;
+};
+el("bPrint").onclick=()=>{
+const pa=el("printArea");pa.innerHTML="";
+const sh=offSheet();
+const w=sh.offsetWidth,h=sh.offsetHeight;
+const s=Math.min(1066/h,(794-56)/w);
+const page=document.createElement("div");page.className="ppage";
+const wrap=document.createElement("div");wrap.className="w";
+wrap.style.width=w*s+"px";wrap.style.height=h*s+"px";wrap.style.marginLeft=-(w*s/2)+"px";
+sh.style.transform=`scale(${s})`;
+wrap.appendChild(sh);page.appendChild(wrap);pa.appendChild(page);
+window.print();
+setTimeout(()=>{pa.innerHTML="";el("off").innerHTML=""},1500);
+};
+indexAnag();load();refresh();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(renderPreview);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="mp.js"></script>
+</body>
+</html>

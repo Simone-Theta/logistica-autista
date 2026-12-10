@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storico cartellini</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css"></head>
+<body><main>
+<h1>Storico cartellini</h1>
+<div class="tabs"><button id="tPF" class="on">Prodotto lavorato</button><button id="tMP">Materie prime</button></div>
+<div class="card row">
+<input id="q" type="search" placeholder="Cerca cliente, codice, nome, ordine, lotto…" style="flex:1;min-width:220px">
+<select id="fs"><option value="">Tutti gli stati</option><option value="da_consegnare">Da consegnare</option><option value="in_viaggio">In viaggio</option><option value="consegnato">Consegnati</option></select>
+<button id="bViaggio" class="p">Aggiungi a un viaggio</button>
+</div>
+<div class="muted" id="info" style="margin-bottom:8px"></div>
+<table><thead><tr id="thead"></tr></thead><tbody id="tb"></tbody></table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<script>
+(async()=>{
+const ses=await SBX.requireLogin(); if(!ses)return; SBX.nav("storico",ses.user.email);
+const $=id=>document.getElementById(id), esc=SBX.esc;
+let tipo="PF", rows=[], sel=new Set();
+const STATI={da_consegnare:"Da consegnare",in_viaggio:"In viaggio",consegnato:"Consegnato"};
+async function carica(){
+$("info").textContent="Carico…";
+rows=await SBX.fetchAll(()=>SBX.sb.from("cartellini").select("id,tipo,cliente,codice,nome,ordine,commessa,lotto,colli,pezzi,dcons,data,stato,created_at").eq("tipo",tipo).order("created_at",{ascending:false}));
+sel=new Set(); disegna();
+}
+function disegna(){
+const pf=tipo==="PF";
+$("fs").style.display=pf?"":"none"; $("bViaggio").style.display=pf?"":"none";
+$("tPF").classList.toggle("on",pf); $("tMP").classList.toggle("on",!pf);
+$("thead").innerHTML=(pf?"<th></th>":"")+"<th>Data</th><th>Cliente</th><th>Codice</th><th>"+(pf?"Articolo":"Materiale")+"</th>"+(pf?"<th>Ordine</th>":"")+"<th>Lotto</th><th class='n'>Colli</th>"+(pf?"<th class='n'>Pezzi</th><th>Data cons.</th><th>Stato</th>":"")+"<th></th>";
+const toks=$("q").value.trim().toUpperCase().split(/\s+/).filter(Boolean), fs=$("fs").value;
+const list=rows.filter(r=>(!pf||!fs||r.stato===fs)&&toks.every(t=>(r.cliente+" "+r.codice+" "+r.nome+" "+r.ordine+" "+r.lotto+" "+r.commessa).toUpperCase().includes(t)));
+$("info").textContent=list.length+" cartellini"+(list.length!==rows.length?" (su "+rows.length+")":"");
+$("tb").innerHTML=list.slice(0,500).map(r=>`<tr data-id="${r.id}">`+(pf?`<td><input type="checkbox" class="s" ${sel.has(r.id)?"checked":""} ${r.stato!=="da_consegnare"?"disabled":""}></td>`:"")+
+`<td>${SBX.fmtD(r.data)}</td><td>${esc(r.cliente)}</td><td><b>${esc(r.codice)}</b></td><td>${esc(r.nome)}</td>`+(pf?`<td>${esc(r.ordine)}</td>`:"")+`<td>${esc(r.lotto)}</td><td class="n">${r.colli??""}</td>`+
+(pf?`<td class="n">${r.pezzi??""}</td><td>${SBX.fmtD(r.dcons)}</td><td><span class="tag ${r.stato}">${STATI[r.stato]}</span></td>`:"")+
+`<td class="n"><button class="sm" data-a="open">Apri</button> <button class="sm" data-a="copy">Duplica</button> <button class="sm d" data-a="del">Elimina</button></td></tr>`).join("")+
+(list.length>500?`<tr><td colspan="12" class="muted">Mostrati i primi 500 – affina la ricerca.</td></tr>`:"");
+$("bViaggio").disabled=!sel.size; $("bViaggio").textContent=sel.size?`Aggiungi a un viaggio (${sel.size})`:"Aggiungi a un viaggio";
+}
+const pagina=()=>tipo==="PF"?"Cartellini_Mod0704.html":"Identificazione_Materiale_Mod0702.html";
+$("tb").addEventListener("click",async e=>{
+const tr=e.target.closest("tr"); if(!tr||!tr.dataset.id)return; const id=tr.dataset.id;
+if(e.target.classList.contains("s")){ e.target.checked?sel.add(id):sel.delete(id); $("bViaggio").disabled=!sel.size; $("bViaggio").textContent=sel.size?`Aggiungi a un viaggio (${sel.size})`:"Aggiungi a un viaggio"; return; }
+const a=e.target.dataset.a; if(!a)return;
+if(a==="open")location.href=pagina()+"?id="+id;
+if(a==="copy")location.href=pagina()+"?copy="+id;
+if(a==="del"){
+const r=rows.find(x=>x.id===id);
+if(!confirm("Eliminare definitivamente il cartellino "+(r.codice||"")+" "+(r.cliente?"("+r.cliente+")":"")+"?"))return;
+const {error}=await SBX.sb.from("cartellini").delete().eq("id",id);
+if(error)return SBX.toast("Errore: "+error.message);
+rows=rows.filter(x=>x.id!==id); sel.delete(id); disegna(); SBX.toast("Eliminato");
+}
+});
+$("bViaggio").onclick=()=>{ if(sel.size)location.href="viaggi.html?add="+[...sel].join(","); };
+$("q").oninput=disegna; $("fs").onchange=disegna;
+$("tPF").onclick=()=>{tipo="PF";carica()}; $("tMP").onclick=()=>{tipo="MP";carica()};
+try{await carica()}catch(e){$("info").textContent="Errore: "+e.message}
+})();
+</script></body></html>

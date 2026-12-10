@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartellini Prodotto – Mod.0704</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:#eef0f3;color:#1d2330}
+.app{display:grid;grid-template-columns:400px 1fr;height:100vh}
+.panel{background:#fff;border-right:1px solid #d5d9e0;overflow:auto;padding:16px 18px 24px}
+.panel h1{font-size:17px;margin:0 0 2px}
+.panel .sub{font-size:12px;color:#6b7385;margin-bottom:12px}
+fieldset{border:1px solid #dde1e8;border-radius:8px;margin:0 0 12px;padding:8px 12px 12px}
+legend{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#3b4560;padding:0 6px}
+label{display:block;font-size:12px;color:#4a536a;margin-top:8px}
+input[type=text],input[type=number],input[type=date],textarea{width:100%;padding:6px 8px;border:1px solid #c5cad5;border-radius:6px;font:inherit;font-size:14px;margin-top:2px;background:#fff}
+input:focus,textarea:focus{outline:2px solid #5b8def;border-color:#5b8def}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px;color:#1d2330}
+.chk input{width:18px;height:18px}
+.tbl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px}
+.tbl input{margin-top:0}
+.hint{font-size:11px;color:#8a92a5;margin-top:4px}
+.btns{position:sticky;bottom:0;background:linear-gradient(#fff0,#fff 25%);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;border:1px solid #c5cad5;background:#fff;cursor:pointer}
+button.p{background:#1f5fd6;border-color:#1f5fd6;color:#fff}
+button:hover{filter:brightness(.95)}
+button:disabled{opacity:.6;cursor:wait}
+.stage{overflow:auto;display:flex;justify-content:center;padding:20px}
+.page{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);flex:none}
+.page-in{transform-origin:0 0}
+/* ===== foglio ===== */
+.sheet{display:grid;background:#fff;color:#000;font-family:Calibri,Carlito,Arial,sans-serif;
+border-left:2px solid #000;border-top:2px solid #000;width:max-content}
+.sheet>div{border-right:2px solid #000;border-bottom:2px solid #000;display:flex;align-items:center;justify-content:center;
+text-align:center;font-weight:700;overflow:hidden;line-height:1.08;padding:0 2px;white-space:pre-wrap;word-break:break-word;min-width:0;min-height:0}
+.sheet .g{background:#d9d9d9}
+.sheet .u{text-decoration:underline}
+.sheet .l{justify-content:flex-start}
+.sheet .t{align-items:flex-start}
+.sheet .logo{padding:2px}
+.sheet .logo img{max-width:100%;max-height:100%;object-fit:contain}
+.sheet .rev{font-weight:400;font-size:11pt}
+.sheet .th{border-bottom-width:1px}
+.sheet .box{font-size:20pt}
+.sheet .in{border-bottom-width:1px}
+.dots{letter-spacing:0;font-size:11pt;font-weight:700}
+#printArea{position:fixed;left:-10000px;top:0;width:794px}
+#off{position:fixed;left:-10000px;top:0}
+.sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ppage{height:1100px;overflow:hidden;position:relative}
+.ppage .w{position:absolute;top:28px;left:50%;overflow:hidden}
+.ppage .w>.sheet{transform-origin:0 0}
+@media print{
+@page{size:A4 portrait;margin:0}
+html,body{background:#fff;margin:0;padding:0;height:auto;overflow:visible}
+.app{display:none!important}
+#printArea{position:static!important;left:auto!important;display:block}
+.ppage{break-after:page;page-break-after:always}
+.ppage:last-child{break-after:avoid;page-break-after:avoid}
+}
+.res{border:1px solid #c5cad5;border-radius:8px;margin-top:6px;max-height:260px;overflow:auto;background:#fff}
+.res .it{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:6px 8px;border-bottom:1px solid #eef0f4;cursor:pointer;font-size:12px}
+.res .it:hover{background:#f2f6ff}
+.res .it b{font-size:13px}
+.res .it span{color:#6b7385}
+.res .more{padding:6px 8px;font-size:11px;color:#8a92a5}
+.tag{display:inline-block;font-size:10px;background:#eef0f4;border-radius:4px;padding:0 5px;margin-left:4px;color:#4a536a}
+.cards{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.card{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:6px;border:1px solid #dde1e8;border-radius:8px;padding:5px 8px;cursor:pointer;font-size:12px;background:#fff}
+.card.sel{border-color:#1f5fd6;background:#eef4ff;box-shadow:0 0 0 1px #1f5fd6 inset}
+.card .n{color:#6b7385;font-weight:700}
+.card b{font-size:13px;display:block}
+.card small{color:#6b7385;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.card button{padding:2px 7px;font-size:13px;font-weight:400}
+.sm{font-size:12px;padding:5px 9px;font-weight:600}
+.empty{font-size:12px;color:#8a92a5;padding:8px 0}
+.pgs{font-size:12px;color:#6b7385;text-align:center;margin-top:8px}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<div class="app">
+<div class="panel">
+<h1>Cartellini Prodotto lavorato / conforme</h1>
+<div class="sub">Mod.0704 – modifica i dati, l'anteprima si aggiorna da sola.</div>
+<fieldset><legend>Scegli articolo dall'anagrafica</legend>
+<input type="text" id="q" placeholder="Cerca codice, descrizione o cliente…" autocomplete="off">
+<div class="row" style="margin-top:6px;grid-template-columns:1fr auto;align-items:center">
+<select id="tip" style="padding:5px;border:1px solid #c5cad5;border-radius:6px;font:inherit;font-size:13px"></select>
+<span></span>
+</div>
+<div class="res" id="res" hidden></div>
+<div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+<button class="sm" id="bLoad">Aggiorna anagrafica (.xlsx)</button>
+<input type="file" id="fLoad" accept=".xlsx,.xls,.csv" hidden>
+</div>
+<div class="hint" id="anagInfo"></div>
+</fieldset>
+<fieldset style="display:none"><legend>Cartellini da stampare (<span id="cnt">0</span>)</legend>
+<div class="cards" id="cards"></div>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+<button class="sm" id="bBlank">+ Cartellino vuoto</button>
+<button class="sm" id="bApply" title="Copia data cons., data, resp. e dicitura modulo del cartellino selezionato su tutti">Applica date/resp. a tutti</button>
+<button class="sm" id="bClear">Svuota elenco</button>
+</div>
+</fieldset>
+<div id="formWrap">
+<fieldset><legend>Articolo</legend>
+<label>Codice articolo (se è in anagrafica compila cliente e nome)<input type="text" id="codice" autocomplete="off"></label>
+<label>Nome articolo
+<textarea id="nome" rows="2"></textarea></label>
+<label>Cliente<input type="text" id="cliente"></label>
+<div class="row">
+<label>Ordine cliente<input type="text" id="ordine"></label>
+<label>Commessa nr<input type="text" id="commessa"></label>
+</div>
+<label>N° progressivo<input type="text" id="progr"></label>
+</fieldset>
+<fieldset><legend>Prodotto lavorato</legend>
+<label>Lotto materiale<input type="text" id="lotto"></label>
+<label>Quantità (se vuoi un valore diverso dai pezzi totali; altrimenti è automatica)<input type="text" id="qta"></label>
+<label class="chk"><input type="checkbox" id="conforme"> Conforme (spunta nel riquadro)</label>
+</fieldset>
+<fieldset><legend>Prodotto conforme – colli</legend>
+<div class="tbl" style="font-size:11px;color:#6b7385"><span>Nr. colli</span><span>Pz per collo</span><span>Pz parziali</span></div>
+<div class="tbl"><input type="text" id="c0" inputmode="numeric"><input type="text" id="p0" inputmode="numeric"><input type="text" id="r0" inputmode="numeric"></div>
+<div class="tbl"><input type="text" id="c1" inputmode="numeric"><input type="text" id="p1" inputmode="numeric"><input type="text" id="r1" inputmode="numeric"></div>
+<div class="tbl"><input type="text" id="c2" inputmode="numeric"><input type="text" id="p2" inputmode="numeric"><input type="text" id="r2" inputmode="numeric"></div>
+<div class="row" style="margin-top:6px">
+<label>Tot. colli<input type="text" id="totc"></label>
+<label>Tot. pz<input type="text" id="totp"></label>
+</div>
+<label class="chk"><input type="checkbox" id="auto" checked> Calcola i totali automaticamente</label>
+<div class="hint">Tot. pz = Σ (colli × pz per collo) + pz parziali. Togli la spunta per scrivere i totali a mano.</div>
+<label>Imballo (spunta quelli usati)</label>
+<div class="row" style="margin-top:2px">
+<label class="chk" style="margin-top:2px"><input type="checkbox" id="k0">Scatole vista</label>
+<label class="chk" style="margin-top:2px"><input type="checkbox" id="k1">Scatole su plt</label>
+<label class="chk" style="margin-top:2px"><input type="checkbox" id="k2">Cassette vista</label>
+<label class="chk" style="margin-top:2px"><input type="checkbox" id="k3">Cassette su plt</label>
+<label class="chk" style="margin-top:2px"><input type="checkbox" id="k4">Sacchi plst</label>
+</div>
+</fieldset>
+<fieldset><legend>Consegna / firma</legend>
+<div class="row">
+<label>Data cons.<input type="date" id="dcons"></label>
+<label>Data<input type="date" id="data"></label>
+</div>
+<div class="row">
+<label>Resp.<input type="text" id="resp"></label>
+<label>Peso lordo<input type="text" id="peso"></label>
+</div>
+<label>Dicitura modulo<input type="text" id="rev"></label>
+</fieldset>
+</div>
+<div class="btns">
+<button class="p" id="bPdf">Scarica PDF</button>
+<button id="bPrint">Stampa</button>
+<button id="bNew">Nuovo cartellino</button>
+</div>
+</div>
+<div class="stage"><div><div class="page" id="page"><div class="page-in" id="pin"></div></div><div class="pgs" id="pgs"></div></div></div>
+</div>
+<div id="printArea"></div><div id="off"></div>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const LOGO="logo.png";
+const ANAG0=[];
+// larghezze colonne (caratteri Excel) e altezze righe (pt) del Mod.0704
+const COLW=[8,8.5703125,8.42578125,8,10.140625,10.42578125,8.43,7.85546875,12.140625,12.28515625,5.85546875].map(w=>Math.round(w*7+5));
+const ROWH=[13.5,15,38.25,24,32.25,32.25,32.25,32.25,32.25,32.25,28.5,21,37.5,37.5,17.25,15,7.5,54,19.5,32.25,18.75,33.75,33.75,12,12,18,18,18,18,18,18,34.5,34.5].map(h=>+(h*96/72).toFixed(2));
+const PT=96/72;
+const REV="Mod.0704 Rev.04 del 16/06/2026";
+const RESP="MARCO";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const BLANK={nome:"",codice:"",ordine:"",progr:"",commessa:"",cliente:"",lotto:"",qta:"",conforme:false,
+c0:"",p0:"",r0:"",c1:"",p1:"",r1:"",c2:"",p2:"",r2:"",totc:"",totp:"",auto:true,
+k0:false,k1:false,k2:false,k3:false,k4:false,dcons:"",data:"",resp:RESP,peso:"",rev:REV};
+const IDS=Object.keys(BLANK);
+const el=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ---------- anagrafica ---------- */
+let ANAG=ANAG0,ANAG_SRC="incorporata nel file ("+ANAG0.length+" articoli: semilavorati e prodotti finiti)";
+try{const s=JSON.parse(localStorage.getItem("mod0704_anag")||"null");if(s&&s.rows&&s.rows.length){ANAG=s.rows;ANAG_SRC=s.src+" ("+s.rows.length+" articoli)"}}catch(e){}
+let IDX=new Map();
+function indexAnag(){
+IDX=new Map();ANAG.forEach(r=>IDX.set(r[0].toUpperCase(),r));
+const tips=[...new Set(ANAG.map(r=>r[3]).filter(Boolean))].sort();
+el("tip").innerHTML='<option value="">Semilavorati e prodotti finiti</option>'+tips.map(t=>`<option>${esc(t)}</option>`).join("");
+el("anagInfo").textContent="Anagrafica: "+ANAG_SRC;
+}
+/* ---------- stato ---------- */
+let items=[],sel=0;
+function loadState(){
+try{const s=JSON.parse(localStorage.getItem("mod0704_items")||"null");if(s&&s.items&&s.items.length){items=[Object.assign({},BLANK,s.items[Math.min(s.sel||0,s.items.length-1)],{data:today(),dcons:""})];sel=0;return}}catch(e){}
+items=[Object.assign({},BLANK,{data:today()})];sel=0;
+}
+function saveState(){try{localStorage.setItem("mod0704_items",JSON.stringify({items,sel}))}catch(e){}}
+function readForm(){const v=Object.assign({},items[sel]||BLANK);IDS.forEach(i=>{const e=el(i);if(e)v[i]=e.type==="checkbox"?e.checked:e.value});return v}
+function writeForm(v){IDS.forEach(i=>{const e=el(i);if(!e)return;if(e.type==="checkbox")e.checked=!!v[i];else e.value=v[i]??""})}
+/* ---------- utilità ---------- */
+const num=s=>{const n=parseFloat(String(s||"").replace(/\./g,"").replace(",","."));return isNaN(n)?0:n};
+const fmt=n=>String(n);
+function fdateIT(s){if(!s)return"";const [y,m,d]=s.split("-");return `${d}/${m}/${y}`}
+function splitName(n){
+n=(n||"").trim();const max=24;if(n.length<=max)return[n,""];
+const w=n.split(/\s+/);let a="";let i=0;
+for(;i<w.length;i++){if((a+" "+w[i]).trim().length>max&&a)break;a=(a+" "+w[i]).trim()}
+return[a,w.slice(i).join(" ")];
+}
+/* ---------- foglio ---------- */
+let cells=[];
+function C(r1,c1,r2,c2,text,o={}){cells.push({r1,c1,r2,c2,text,...o})}
+function build(v){
+cells=[];
+const totP=totals(v)[1];
+const rev=v.rev;
+C(1,1,3,2,"",{cls:"logo",img:1});
+C(1,3,3,8,"PRODOTTO  LAVORATO",{cls:"u",fs:22});
+C(1,9,3,9,rev,{cls:"rev"});
+C(1,10,2,11,"N° PROGR.",{fs:20,it:1,cls:"t"});
+C(3,10,3,11,v.progr,{fs:20,fit:1});
+C(4,1,4,11,"NOME ARTICOLO",{cls:"g",fs:22});
+C(5,1,10,11,v.nome,{fs:40,fit:1});
+C(11,1,11,2,"CONFORME:",{fs:16,cls:"l"});
+C(11,3,11,3,v.conforme?"✔":"",{fs:20});
+C(11,4,11,6,"LOTTO MATERIALE:",{fs:16});
+C(11,7,11,11,v.lotto,{fs:16,fit:1});
+C(12,1,12,5,"CODICE ARTICOLO",{cls:"g",fs:16});
+C(12,6,12,8,"ORDINE CL.",{cls:"g",fs:16});
+C(12,9,12,11,"QUANTITA'",{cls:"g",fs:16});
+C(13,1,13,5,v.codice,{fs:22,fit:1});
+C(14,1,14,5,"",{});
+C(13,6,14,8,v.ordine,{fs:20,fit:1});
+C(13,9,14,11,totP||v.qta,{fs:36,fit:1});
+C(15,1,15,11,". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",{cls:"dots",nb:1});
+C(16,1,18,2,"",{cls:"logo",img:1});
+C(16,3,18,8,"PRODOTTO  CONFORME",{cls:"u",fs:22});
+C(16,9,18,9,rev,{cls:"rev"});
+C(16,10,17,11,"N° PROGR.",{fs:20,it:1,cls:"t"});
+C(18,10,18,11,v.progr,{fs:20,fit:1});
+C(19,1,19,5,"CLIENTE",{cls:"g",fs:14});
+C(19,6,19,9,"ORDINE",{cls:"g",fs:14});
+C(19,10,19,11,"COMMESSA NR",{cls:"g",fs:12});
+C(20,1,20,5,v.cliente,{fs:20,fit:1});
+C(20,6,20,9,v.ordine,{fs:14,fit:1});
+C(20,10,20,11,v.commessa,{fs:18,fit:1});
+C(21,1,21,4,"CODICE ARTICOLO",{cls:"g",fs:16});
+C(21,5,21,11,"NOME ARTICOLO",{cls:"g",fs:16});
+const [n1,n2]=splitName(v.nome);
+C(22,1,22,4,v.codice,{fs:18,fit:1});
+C(23,1,23,4,"",{});
+C(22,5,22,11,n1,{fs:24,fit:1});
+C(23,5,23,11,n2,{fs:24,fit:1});
+C(24,1,25,3,"NR.  COLLI",{cls:"g",fs:14});
+C(24,4,25,6,"NUMERO PER PZ COLLO",{cls:"g",fs:14});
+C(24,7,25,11,"NR  PEZZI  PARZIALI",{cls:"g",fs:14});
+[[26,0],[28,1],[30,2]].forEach(([r,i])=>{
+C(r,1,r+1,3,v["c"+i],{fs:26,fit:1});
+C(r,4,r+1,6,v["p"+i],{fs:26,fit:1});
+C(r,7,r+1,9,v["r"+i],{fs:26,fit:1});
+});
+const pk=["SCATOLE VISTA","SCATOLE SU PLT","CASSETTE VISTA","CASSETTE SU PLT","SACCHI PLST","  . . . . . . . . . . . . ."];
+pk.forEach((t,i)=>{
+C(26+i,10,26+i,10,t,{fs:8,cls:"l",nb:1,th:1});
+C(26+i,11,26+i,11,i<5&&v["k"+i]?"X":"",{fs:11,th:1});
+});
+const [totc,totp]=totals(v);
+C(32,1,32,1,"TOT.\nCOLLI:",{fs:12});
+C(32,2,32,3,totc,{fs:28,fit:1});
+C(32,4,32,4,"DATA\nCONS:",{fs:12});
+C(32,5,32,7,fdateIT(v.dcons),{fs:20,fit:1});
+C(32,8,32,8,"TOT PZ:",{fs:11});
+C(32,9,32,11,totp,{fs:26,fit:1});
+C(33,1,33,1,"DATA:",{fs:11});
+C(33,2,33,4,fdateIT(v.data),{fs:18,fit:1});
+C(33,5,33,5,"RESP:",{fs:11});
+C(33,6,33,8,v.resp,{fs:22,fit:1});
+C(33,9,33,9,"PESO LORDO",{fs:11});
+C(33,10,33,11,v.peso,{fs:18,fit:1});
+}
+function totals(v){
+if(!v.auto)return[v.totc,v.totp];
+let c=0,p=0;
+for(let i=0;i<3;i++){c+=num(v["c"+i]);p+=num(v["c"+i])*num(v["p"+i])+num(v["r"+i])}
+return[c?fmt(c):"",p?fmt(p):""];
+}
+function makeSheet(v){
+build(v);
+const sh=document.createElement("div");sh.className="sheet";
+sh.style.gridTemplateColumns=COLW.map(w=>w+"px").join(" ");
+sh.style.gridTemplateRows=ROWH.map(h=>h+"px").join(" ");
+cells.forEach(c=>{
+const d=document.createElement("div");
+d.style.gridArea=`${c.r1}/${c.c1}/${c.r2+1}/${c.c2+1}`;
+if(c.cls)d.className=c.cls;
+if(c.img){const i=document.createElement("img");i.src=LOGO;d.appendChild(i)}
+else d.textContent=c.text;
+if(c.fs)d.style.fontSize=c.fs*PT+"px";
+if(c.it)d.style.fontStyle="italic";
+if(c.th)d.style.borderBottomWidth="1px";
+if(c.fit)d.dataset.fit=1;
+sh.appendChild(d);
+});
+return sh;
+}
+function fitSheet(sh){ // da chiamare con il foglio già nel DOM
+sh.querySelectorAll("[data-fit]").forEach(d=>{
+let fs=parseFloat(d.style.fontSize);
+const ok=()=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1;
+let n=0;while(!ok()&&fs>7&&n++<80){fs-=1;d.style.fontSize=fs+"px"}
+});
+}
+/* ---------- anteprima ---------- */
+function renderPreview(){
+const v=items[sel];if(!v)return;
+el("qta").placeholder=totals(v)[1]?"automatica: "+totals(v)[1]+" (Tot. pz)":"";
+const pin=el("pin");pin.innerHTML="";pin.style.transform="none";
+const sh=makeSheet(v);pin.appendChild(sh);fitSheet(sh);scaleView();
+el("pgs").textContent=items.length>1?`Anteprima cartellino ${sel+1} di ${items.length} – il PDF avrà ${items.length} pagine`:"";
+}
+function scaleView(){
+const sh=document.querySelector("#pin .sheet");if(!sh)return;
+const w=sh.offsetWidth,h=sh.offsetHeight;
+const st=document.querySelector(".stage");
+const s=Math.min((st.clientHeight-80)/h,(st.clientWidth-40)/w,1.6);
+const pin=el("pin");pin.style.transform=`scale(${s})`;pin.style.width=w+"px";
+el("page").style.width=w*s+"px";el("page").style.height=h*s+"px";
+}
+window.addEventListener("resize",scaleView);
+/* ---------- lista cartellini ---------- */
+function renderCards(){
+if(!el("cards"))return;
+el("cnt").textContent=items.length;
+const box=el("cards");
+if(!items.length){box.innerHTML='<div class="empty">Nessun cartellino: cerca un articolo qui sopra.</div>';el("formWrap").style.display="none";return}
+el("formWrap").style.display="";
+box.innerHTML=items.map((v,i)=>`<div class="card${i===sel?" sel":""}" data-i="${i}"><span class="n">${i+1}</span><div><b>${esc(v.codice||"(senza codice)")}</b><small>${esc(v.cliente||"")} ${v.cliente&&v.nome?"·":""} ${esc(v.nome||"")}</small></div><span><button data-a="dup" title="Duplica">⧉</button> <button data-a="del" title="Elimina">✕</button></span></div>`).join("");
+}
+el("cards").addEventListener("click",e=>{
+const c=e.target.closest(".card");if(!c)return;
+const i=+c.dataset.i,a=e.target.dataset.a;
+if(a==="del"){items.splice(i,1);sel=Math.max(0,Math.min(sel>i?sel-1:sel,items.length-1))}
+else if(a==="dup"){items.splice(i+1,0,Object.assign({},items[i]));sel=i+1}
+else sel=i;
+refreshAll();
+});
+function refreshAll(){
+if(items[sel])writeForm(items[sel]);
+renderCards();renderPreview();renderResults();saveState();
+}
+function newItem(code){
+const base=items[sel]||BLANK;
+const o=Object.assign({},BLANK,{dcons:"",data:today(),resp:base.resp||RESP,rev:base.rev||REV});
+if(code){const r=IDX.get(code.toUpperCase());if(r){o.codice=r[0];o.nome=r[1];o.cliente=r[2]}else o.codice=code}
+return o;
+}
+function addCodes(codes){
+let added=0;
+codes.forEach(c=>{items.push(newItem(c));added++});
+// se il primo cartellino era l'esempio/vuoto e ne ho aggiunti, lo tolgo
+sel=items.length-codes.length;
+return added;
+}
+el("bNew").onclick=()=>{items=[newItem()];sel=0;el("q").value="";el("res").hidden=true;refreshAll();window.scrollTo(0,0);el("q").focus()};
+if(el("bClear"))el("bClear").onclick=()=>{if(confirm("Svuotare l'elenco dei cartellini?")){items=[];sel=0;refreshAll();el("pin").innerHTML="";el("pgs").textContent=""}};
+el("bApply").onclick=()=>{
+const b=items[sel];if(!b)return;
+items.forEach(v=>{v.dcons=b.dcons;v.data=b.data;v.resp=b.resp;v.rev=b.rev});
+refreshAll();
+};
+/* ---------- ricerca ---------- */
+let found=[];
+function search(){
+const q=el("q").value.trim().toUpperCase();
+const tip=el("tip").value;
+if(!q){found=[];return}
+const toks=q.split(/\s+/);
+const out=[];
+for(const r of ANAG){
+if(tip&&r[3]!==tip)continue;
+const hay=(r[0]+" "+r[1]+" "+r[2]).toUpperCase();
+if(toks.every(t=>hay.includes(t)))out.push(r);
+}
+// prima chi inizia per il codice cercato
+out.sort((a,b)=>(b[0].toUpperCase().startsWith(q)-a[0].toUpperCase().startsWith(q))||a[0].localeCompare(b[0]));
+found=out;
+}
+const LIM=60;
+function renderResults(){
+const box=el("res");
+if(!el("q").value.trim()){box.hidden=true;return}
+search();
+const inList=new Set(items.map(v=>(v.codice||"").toUpperCase()));
+if(!found.length){box.hidden=false;box.innerHTML='<div class="more">Nessun risultato.</div>';return}
+box.hidden=false;
+box.innerHTML=found.slice(0,LIM).map(r=>`<div class="it" data-c="${esc(r[0])}"><input type="checkbox" ${inList.has(r[0].toUpperCase())?"checked":""} tabindex="-1"><div><b>${esc(r[0])}</b><span class="tag">${esc(r[3])}</span><br><span>${esc(r[2])} · ${esc(r[1])}</span></div></div>`).join("")
++(found.length>LIM?`<div class="more">Mostrati ${LIM} di ${found.length} – affina la ricerca.</div>`:`<div class="more">${found.length} risultati</div>`);
+}
+el("q").addEventListener("input",renderResults);
+el("tip").addEventListener("change",renderResults);
+el("q").addEventListener("keydown",e=>{if(e.key==="Enter"&&found.length){e.preventDefault();toggle(found[0][0])}});
+function toggle(code){
+items=[newItem(code)];sel=0;
+el("q").value="";el("res").hidden=true;
+refreshAll();
+}
+el("res").addEventListener("click",e=>{const it=e.target.closest(".it");if(it)toggle(it.dataset.c)});
+/* ---------- caricamento anagrafica da Excel ---------- */
+el("bLoad").onclick=()=>el("fLoad").click();
+el("fLoad").onchange=async e=>{
+const f=e.target.files[0];if(!f)return;
+try{
+const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
+const ws=wb.Sheets[wb.SheetNames[0]];
+const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+const h=rows[0].map(x=>String(x).trim().toLowerCase());
+const col=n=>h.findIndex(x=>x===n);
+const ic=col("codice articolo"),id=col("descrizione"),icl=col("cliente"),it=col("tipologia");
+if(ic<0||id<0)throw new Error("Colonne 'Codice Articolo' e 'Descrizione' non trovate nella prima riga.");
+const out=[];
+const OK=["semilavorato","prodotto finito"];
+rows.slice(1).forEach(r=>{const c=String(r[ic]).trim();if(c&&(it<0||OK.includes(String(r[it]).trim().toLowerCase())))out.push([c,String(r[id]).trim(),icl>=0?String(r[icl]).trim():"",it>=0?String(r[it]).trim():""])});
+ANAG=out;ANAG_SRC=f.name+" ("+out.length+" articoli)";
+try{localStorage.setItem("mod0704_anag",JSON.stringify({rows:out,src:f.name}))}catch(_){}
+indexAnag();renderResults();
+}catch(err){alert("Impossibile leggere il file: "+err.message)}
+e.target.value="";
+};
+/* ---------- modifica scheda ---------- */
+document.querySelectorAll("#formWrap input,#formWrap textarea").forEach(e=>e.addEventListener("input",()=>{
+if(!items[sel])return;
+items[sel]=readForm();
+renderCards();renderPreview();saveState();
+}));
+el("codice").addEventListener("change",()=>{
+const r=IDX.get(el("codice").value.trim().toUpperCase());
+if(r){el("codice").value=r[0];el("nome").value=r[1];el("cliente").value=r[2];items[sel]=readForm();refreshAll()}
+});
+/* ---------- PDF / stampa ---------- */
+function offSheets(){
+const off=el("off");off.innerHTML="";
+return items.map(v=>{const sh=makeSheet(v);off.appendChild(sh);fitSheet(sh);return sh});
+}
+el("bPdf").onclick=async()=>{
+if(!items.length)return;
+const b=el("bPdf");b.disabled=true;const t=b.textContent;
+try{
+const {jsPDF}=window.jspdf;
+const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+const PW=210,PH=297,M=7;
+const shs=offSheets();
+for(let i=0;i<shs.length;i++){
+b.textContent=`Genero PDF… ${i+1}/${shs.length}`;
+await new Promise(r=>setTimeout(r,10));
+const cv=await html2canvas(shs[i],{scale:3,backgroundColor:"#ffffff",logging:false});
+const r=cv.width/cv.height;
+let h=PH-2*M,w=h*r;if(w>PW-2*M){w=PW-2*M;h=w/r}
+if(i)pdf.addPage("a4","portrait");
+pdf.addImage(cv.toDataURL("image/jpeg",.95),"JPEG",(PW-w)/2,(PH-h)/2,w,h);
+}
+el("off").innerHTML="";
+const clean=s=>String(s||"").replace(/[^\w.\-]+/g,"_");
+const nm=items.length===1?"Cartellino_"+clean(items[0].codice||"articolo")+"_"+clean(items[0].ordine):"Cartellini_Mod0704_"+items.length+"_articoli";
+pdf.save(nm+".pdf");
+}catch(e){alert("Errore nella creazione del PDF: "+e.message+"\nUsa il pulsante Stampa e scegli 'Salva come PDF'.")}
+b.disabled=false;b.textContent=t;
+};
+el("bPrint").onclick=()=>{
+if(!items.length)return;
+const pa=el("printArea");pa.innerHTML="";
+const shs=offSheets();
+shs.forEach(sh=>{
+const w=sh.offsetWidth,h=sh.offsetHeight;
+const s=Math.min(1066/h,(794-56)/w);
+const page=document.createElement("div");page.className="ppage";
+const wrap=document.createElement("div");wrap.className="w";
+wrap.style.width=w*s+"px";wrap.style.height=h*s+"px";wrap.style.marginLeft=-(w*s/2)+"px";
+sh.style.transform=`scale(${s})`;
+wrap.appendChild(sh);page.appendChild(wrap);pa.appendChild(page);
+});
+window.print();
+setTimeout(()=>{pa.innerHTML="";el("off").innerHTML=""},1500);
+};
+/* ---------- avvio ---------- */
+indexAnag();loadState();refreshAll();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(renderPreview);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="pf.js"></script>
+</body>
+</html>

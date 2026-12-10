@@ -1,58 +1,37 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f4e79">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Logistica Autista</title>
-<style>
-  :root { --blu:#1f4e79; --ver:#2e7d32; --gri:#f2f4f7; --bor:#d5dae1; --tx:#1b2330; --arc:#f2a900; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--tx); background:var(--gri); }
-  header { background:var(--blu); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:5; }
-  header h1 { font-size:18px; margin:0; flex:1; }
-  header button { background:transparent; border:1px solid #fff8; color:#fff; border-radius:8px; padding:6px 10px; }
-  main { max-width:900px; margin:0 auto; padding:16px; }
-  .card { background:#fff; border:1px solid var(--bor); border-radius:12px; padding:14px; margin-bottom:12px; }
-  button, input, textarea { font:inherit; }
-  button.pri { background:var(--blu); color:#fff; border:0; border-radius:10px; padding:12px 16px; font-weight:600; cursor:pointer; }
-  button.ok { background:var(--ver); color:#fff; border:0; border-radius:10px; padding:14px 18px; font-weight:700; font-size:16px; cursor:pointer; }
-  button.sec { background:#fff; color:var(--blu); border:1px solid var(--blu); border-radius:10px; padding:8px 12px; cursor:pointer; }
-  button.ico { background:#fff; border:1px solid var(--bor); border-radius:8px; padding:6px 10px; cursor:pointer; }
-  button:disabled { opacity:.5; }
-  input, textarea { width:100%; padding:9px; border:1px solid var(--bor); border-radius:8px; background:#fff; }
-  label { font-size:12px; color:#5b6575; display:block; margin:8px 0 3px; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .grow { flex:1; }
-  .badge { font-size:12px; padding:3px 9px; border-radius:99px; font-weight:600; }
-  .b-da { background:#fff3d6; color:#8a5a00; } .b-ok { background:#dff3e0; color:var(--ver); }
-  .b-bozza { background:#e8eaee; color:#444; } .b-pub { background:#dbe9f7; color:var(--blu); }
-  .num { width:30px; height:30px; border-radius:50%; background:var(--blu); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
-  .done { opacity:.65; } .done .num { background:var(--ver); }
-  .muted { color:#6b7585; font-size:13px; }
-  .err { color:#b00020; font-size:14px; min-height:20px; }
-  .tappa-d h3 { margin:0 0 2px; font-size:18px; } .tappa-d p { margin:2px 0; }
-  .nota { background:#fff8e1; border-left:4px solid var(--arc); padding:6px 10px; margin-top:6px; border-radius:6px; }
-  details summary { cursor:pointer; color:var(--blu); font-size:13px; }
-  pre { white-space:pre-wrap; font-size:11px; background:var(--gri); padding:8px; border-radius:6px; max-height:160px; overflow:auto; }
-  .hide { display:none !important; }
-</style>
-</head>
-<body>
-<header>
-  <h1 id="titolo">Logistica Autista</h1>
-  <span id="utente" class="muted" style="color:#cfe0f1"></span>
-  <button id="btn-vista" class="hide"></button>
-  <button id="btn-esci" class="hide">Esci</button>
-</header>
-<main id="app"><p class="muted">Caricamento…</p></main>
-
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All Thermoplast – Cartellini e viaggi</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f4e79"><link rel="stylesheet" href="app.css"></head>
+<body><main id="m"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
+<script src="config.js"></script><script src="common.js"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id), sb=SBX.sb, par=new URLSearchParams(location.search);
+async function ruolo(uid){const {data}=await sb.from("profiles").select("ruolo").eq("id",uid).maybeSingle(); return data&&data.ruolo}
+async function home(ses){
+SBX.nav("home",ses.user.email);
+const r=await ruolo(ses.user.id);
+if(r==="autista"){location.replace("autista.html");return}
+const m=$("m"); m.innerHTML='<h1>All Thermoplast</h1><div class="home" id="h"></div>';
+let da="", pub="";
+try{
+const a=await sb.from("cartellini").select("id",{count:"exact",head:true}).eq("tipo","PF").eq("stato","da_consegnare"); if(a.count!=null)da=a.count+" da consegnare";
+}catch(_){}
+$("h").innerHTML=[["Cartellini_Mod0704.html","Cartellino prodotto lavorato","Crea e stampa il Mod.0704: si salva nello storico."],
+["Identificazione_Materiale_Mod0702.html","Materia prima","Crea e stampa il Mod.0702 (solo storico)."],
+["storico.html","Storico","Tutti i cartellini salvati. "+da],["viaggi.html","Viaggi","Organizza i giri: una tappa per cliente."],
+["autista.html","Vista autista","Giro del giorno, navigazione e conferma consegne."]].map(([h,t,d])=>`<a href="${h}"><b>${t}</b><span>${d}</span></a>`).join("");
+}
+function login(){
+$("m").innerHTML=`<form class="login" id="f"><h1 style="margin-top:0">Accedi</h1><label>Email<input type="email" id="e" required autocomplete="username"></label>
+<label>Password<input type="password" id="p" required autocomplete="current-password"></label><div class="err" id="er"></div><button class="p" style="width:100%">Entra</button></form>`;
+$("f").onsubmit=async ev=>{ev.preventDefault(); $("er").textContent="";
+const {error}=await sb.auth.signInWithPassword({email:$("e").value.trim(),password:$("p").value});
+if(error){$("er").textContent="Email o password non corrette."; return;}
+const n=par.get("next"); location.href=n&&!/^[a-z]+:|^\/\//i.test(n)?n:"index.html";
+};
+}
+const {data:{session}}=await sb.auth.getSession();
+if(session){ const n=par.get("next"); if(n&&!/^[a-z]+:|^\/\//i.test(n)){location.replace(n);return} home(session);} else login();
+})();
+</script></body></html>

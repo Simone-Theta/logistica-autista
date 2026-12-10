@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viaggi</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css"></head>
+<body><main>
+<h1>Viaggi</h1>
+<div class="card row">
+<button id="prev">‹</button><input type="date" id="data"><button id="next">›</button>
+<b id="dl" style="text-transform:capitalize"></b><span class="sp"></span>
+<span id="stGiro" class="tag"></span>
+<button id="bPub" class="p">Pubblica per l'autista</button>
+<a id="bMaps" class="btn" target="_blank" rel="noopener" hidden>Anteprima Google Maps</a>
+</div>
+<div class="grid2">
+<section>
+<h2>Da consegnare <span class="muted" id="nDa"></span></h2>
+<div class="row" style="margin-bottom:8px"><input id="q" type="search" placeholder="Filtra per cliente, codice, ordine…" style="flex:1"><button id="bAdd" class="p" disabled>Aggiungi al viaggio</button></div>
+<div id="da"></div>
+</section>
+<section>
+<h2>Tappe del giorno <span class="muted" id="tot"></span></h2>
+<div id="tappe"></div>
+</section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<script>
+(async()=>{
+const ses=await SBX.requireLogin(); if(!ses)return; SBX.nav("viaggi",ses.user.email);
+const $=id=>document.getElementById(id), esc=SBX.esc, sb=SBX.sb;
+const par=new URLSearchParams(location.search);
+let data=SBX.oggi(), giro=null, tappe=[], cart=[], daList=[], clienti=new Map(), sel=new Set((par.get("add")||"").split(",").filter(Boolean));
+const key=c=>(c||"").trim().toUpperCase()||"(SENZA CLIENTE)";
+const err=e=>SBX.toast("Errore: "+(e.message||e));
+async function caricaDa(){
+daList=await SBX.fetchAll(()=>sb.from("cartellini").select("id,cliente,codice,nome,ordine,colli,pezzi,created_at").eq("tipo","PF").eq("stato","da_consegnare").order("created_at",{ascending:false}));
+const ids=new Set(daList.map(r=>r.id)); sel=new Set([...sel].filter(i=>ids.has(i)));
+}
+async function caricaGiro(){
+const {data:g,error}=await sb.from("giri").select("*").eq("data",data).maybeSingle(); if(error)throw error;
+giro=g; tappe=[]; cart=[];
+if(giro){
+const {data:t,error:e2}=await sb.from("tappe").select("*").eq("giro_id",giro.id).order("ordine"); if(e2)throw e2; tappe=t;
+if(tappe.length){const {data:c,error:e3}=await sb.from("cartellini").select("id,cliente,codice,nome,ordine,colli,pezzi,tappa_id").in("tappa_id",tappe.map(x=>x.id)); if(e3)throw e3; cart=c;}
+}
+}
+async function caricaClienti(){ const r=await SBX.fetchAll(()=>sb.from("clienti").select("nome,indirizzo").order("nome")); clienti=new Map(r.map(x=>[x.nome,x.indirizzo])); }
+function disegnaDa(){
+const toks=$("q").value.trim().toUpperCase().split(/\s+/).filter(Boolean);
+const list=daList.filter(r=>toks.every(t=>(r.cliente+" "+r.codice+" "+r.nome+" "+r.ordine).toUpperCase().includes(t)));
+$("nDa").textContent="("+daList.length+")";
+const gr=new Map(); list.forEach(r=>{const k=key(r.cliente); if(!gr.has(k))gr.set(k,{nome:r.cliente||"(senza cliente)",r:[]}); gr.get(k).r.push(r)});
+$("da").innerHTML=gr.size?[...gr.entries()].map(([k,g])=>{
+const all=g.r.every(r=>sel.has(r.id));
+return `<div class="grp"><div class="h"><input type="checkbox" data-grp="${esc(k)}" ${all?"checked":""}><span class="t">${esc(g.nome)}</span><span class="muted">${g.r.length} cartellini · ${g.r.reduce((s,r)=>s+(r.colli||0),0)} colli</span></div>`+
+g.r.map(r=>`<div class="it"><input type="checkbox" data-id="${r.id}" ${sel.has(r.id)?"checked":""}><div class="t"><b>${esc(r.codice)}</b> ${esc(r.nome)}<small>${r.ordine?"Ordine "+esc(r.ordine)+" · ":""}${r.colli??"–"} colli · ${r.pezzi??"–"} pz</small></div></div>`).join("")+`</div>`;
+}).join(""):`<div class="muted card">Nessun cartellino da consegnare. Si aggiungono qui da soli quando salvi un cartellino del prodotto lavorato.</div>`;
+$("bAdd").disabled=!sel.size; $("bAdd").textContent=sel.size?`Aggiungi al viaggio (${sel.size})`:"Aggiungi al viaggio";
+}
+function disegnaTappe(){
+$("dl").textContent=SBX.fmtData(data);
+$("stGiro").textContent=!giro?"Nessun viaggio":giro.pubblicato?"Pubblicato":"Bozza"; $("stGiro").className="tag "+(giro&&giro.pubblicato?"consegnato":"in_viaggio");
+$("bPub").textContent=giro&&giro.pubblicato?"Ritira dalla vista autista":"Pubblica per l'autista"; $("bPub").disabled=!giro||!tappe.length;
+const m=SBX.mapsUrl(tappe.filter(t=>t.stato!=="consegnato")); $("bMaps").hidden=!m; if(m)$("bMaps").href=m;
+const colli=cart.reduce((s,c)=>s+(c.colli||0),0), pz=cart.reduce((s,c)=>s+(c.pezzi||0),0);
+$("tot").textContent=tappe.length?`(${tappe.length} tappe · ${colli} colli · ${pz} pz)`:"";
+$("tappe").innerHTML=tappe.length?tappe.map((t,i)=>{
+const cs=cart.filter(c=>c.tappa_id===t.id), done=t.stato==="consegnato";
+return `<div class="tappa ${t.stato}" data-t="${t.id}"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(t.cliente)}</b>
+<span class="muted">${cs.reduce((s,c)=>s+(c.colli||0),0)} colli · ${cs.reduce((s,c)=>s+(c.pezzi||0),0)} pz</span>
+${done?`<span class="tag consegnato">Consegnato</span>`:`<button class="sm" data-a="up" ${i===0?"disabled":""}>▲</button><button class="sm" data-a="down" ${i===tappe.length-1?"disabled":""}>▼</button><button class="sm d" data-a="deltappa" title="Elimina tappa">✕</button>`}</div>
+<div class="b"><input class="ind" placeholder="Indirizzo di consegna (via, CAP, città)" value="${esc(t.indirizzo)}" ${done?"disabled":""}>
+<input class="note" placeholder="Note per l'autista (orari, referente…)" value="${esc(t.note)}" ${done?"disabled":""}>
+${cs.map(c=>`<div class="c"><div class="t"><b>${esc(c.codice)}</b> ${esc(c.nome)}<small class="muted"> ${c.ordine?"· ordine "+esc(c.ordine):""}</small></div><span>${c.colli??"–"} colli · ${c.pezzi??"–"} pz</span>${done?"":`<button class="sm d" data-a="delc" data-c="${c.id}" title="Togli dal viaggio">✕</button>`}</div>`).join("")}</div></div>`;
+}).join(""):`<div class="muted card">Nessuna tappa per questa data. Seleziona i cartellini a sinistra e premi «Aggiungi al viaggio»: una tappa per cliente.</div>`;
+}
+const disegna=()=>{disegnaDa();disegnaTappe()};
+async function tutto(){ await Promise.all([caricaDa(),caricaGiro(),caricaClienti()]); disegna(); }
+async function aggiungi(){
+const ids=[...sel]; if(!ids.length)return; $("bAdd").disabled=true;
+try{
+if(!giro){const {data:g,error}=await sb.from("giri").insert({data}).select().single(); if(error)throw error; giro=g;}
+let ordine=tappe.reduce((m,t)=>Math.max(m,t.ordine),0);
+const gr=new Map(); daList.filter(r=>sel.has(r.id)).forEach(r=>{const k=key(r.cliente); if(!gr.has(k))gr.set(k,{nome:(r.cliente||"").trim()||"(senza cliente)",ids:[]}); gr.get(k).ids.push(r.id)});
+for(const [k,g] of gr){
+let t=tappe.find(x=>key(x.cliente)===k&&x.stato!=="consegnato");
+if(!t){const {data:n,error}=await sb.from("tappe").insert({giro_id:giro.id,ordine:++ordine,cliente:g.nome,indirizzo:clienti.get(k)||""}).select().single(); if(error)throw error; t=n; tappe.push(t);}
+const {error}=await sb.from("cartellini").update({tappa_id:t.id,stato:"in_viaggio",updated_at:new Date().toISOString()}).in("id",g.ids); if(error)throw error;
+}
+sel=new Set(); history.replaceState(null,"","viaggi.html"); await tutto(); SBX.toast("Aggiunti al viaggio");
+}catch(e){err(e); await tutto();}
+}
+async function riordina(i,d){
+const j=i+d; if(j<0||j>=tappe.length)return;
+[tappe[i],tappe[j]]=[tappe[j],tappe[i]];
+try{ for(let k=0;k<tappe.length;k++){ if(tappe[k].ordine!==k+1){ tappe[k].ordine=k+1; const {error}=await sb.from("tappe").update({ordine:k+1}).eq("id",tappe[k].id); if(error)throw error; } } disegnaTappe(); }catch(e){err(e); await tutto();}
+}
+async function togliTappaSeVuota(tid){
+if(cart.some(c=>c.tappa_id===tid))return;
+await sb.from("tappe").delete().eq("id",tid);
+}
+$("da").addEventListener("change",e=>{
+const t=e.target;
+if(t.dataset.id){t.checked?sel.add(t.dataset.id):sel.delete(t.dataset.id)}
+else if(t.dataset.grp){daList.filter(r=>key(r.cliente)===t.dataset.grp).forEach(r=>t.checked?sel.add(r.id):sel.delete(r.id))}
+disegnaDa();
+});
+$("bAdd").onclick=aggiungi; $("q").oninput=disegnaDa;
+$("tappe").addEventListener("click",async e=>{
+const b=e.target.closest("button"); if(!b)return; const tp=b.closest(".tappa"), tid=tp.dataset.t, i=tappe.findIndex(x=>x.id===tid);
+try{
+if(b.dataset.a==="up")return riordina(i,-1);
+if(b.dataset.a==="down")return riordina(i,1);
+if(b.dataset.a==="deltappa"){ if(!confirm("Eliminare la tappa "+tappe[i].cliente+"? I cartellini tornano «da consegnare»."))return; const {error}=await sb.from("tappe").delete().eq("id",tid); if(error)throw error; await tutto(); }
+if(b.dataset.a==="delc"){
+const {error}=await sb.from("cartellini").update({tappa_id:null,stato:"da_consegnare"}).eq("id",b.dataset.c); if(error)throw error;
+cart=cart.filter(c=>c.id!==b.dataset.c); await togliTappaSeVuota(tid); await tutto();
+}
+}catch(x){err(x)}
+});
+$("tappe").addEventListener("change",async e=>{
+const tp=e.target.closest(".tappa"); if(!tp)return; const t=tappe.find(x=>x.id===tp.dataset.t); if(!t)return;
+try{
+if(e.target.classList.contains("ind")){
+t.indirizzo=e.target.value.trim(); const {error}=await sb.from("tappe").update({indirizzo:t.indirizzo}).eq("id",t.id); if(error)throw error;
+const k=key(t.cliente); if(k!=="(SENZA CLIENTE)"){ clienti.set(k,t.indirizzo); await sb.from("clienti").upsert({nome:k,indirizzo:t.indirizzo,updated_at:new Date().toISOString()},{onConflict:"nome"}); }
+SBX.toast("Indirizzo salvato (anche in rubrica)"); disegnaTappe();
+} else if(e.target.classList.contains("note")){
+t.note=e.target.value.trim(); const {error}=await sb.from("tappe").update({note:t.note}).eq("id",t.id); if(error)throw error; SBX.toast("Nota salvata");
+}
+}catch(x){err(x)}
+});
+$("bPub").onclick=async()=>{
+if(!giro)return;
+const mancanti=tappe.filter(t=>!t.indirizzo.trim()).length;
+if(!giro.pubblicato&&mancanti&&!confirm(mancanti+" tappe senza indirizzo: l'autista non avra' il percorso completo. Pubblicare lo stesso?"))return;
+const {error}=await sb.from("giri").update({pubblicato:!giro.pubblicato}).eq("id",giro.id); if(error)return err(error);
+giro.pubblicato=!giro.pubblicato; disegnaTappe(); SBX.toast(giro.pubblicato?"Viaggio pubblicato":"Viaggio ritirato");
+};
+const vai=d=>{data=d; $("data").value=d; tutto().catch(err)};
+$("data").onchange=e=>e.target.value&&vai(e.target.value);
+const sposta=n=>{const d=new Date(data+"T12:00:00"); d.setDate(d.getDate()+n); vai(d.toLocaleDateString("en-CA"))};
+$("prev").onclick=()=>sposta(-1); $("next").onclick=()=>sposta(1);
+$("data").value=data;
+try{await tutto()}catch(e){err(e)}
+// aggiornamento in tempo reale (es. l'autista segna una consegna)
+let rt; const ricarica=()=>{clearTimeout(rt); rt=setTimeout(()=>tutto().catch(()=>{}),400)};
+sb.channel("viaggi").on("postgres_changes",{event:"*",schema:"public",table:"tappe"},ricarica).on("postgres_changes",{event:"*",schema:"public",table:"cartellini"},ricarica).subscribe();
+})();
+</script></body></html>
