@@ -9,8 +9,7 @@
 const $=id=>document.getElementById(id), sb=SBX.sb, par=new URLSearchParams(location.search);
 async function ruolo(uid){const {data}=await sb.from("profiles").select("ruolo").eq("id",uid).maybeSingle(); return data&&data.ruolo}
 async function home(ses){
-SBX.nav("home",ses.user.email);
-const r=await ruolo(ses.user.id);
+const r=await ruolo(ses.user.id); window.__ruolo=r; SBX.nav("home",ses.user.email);
 if(r==="autista"){location.replace("autista.html");return}
 const m=$("m"); m.innerHTML='<h1>All Thermoplast</h1><div class="home" id="h"></div>';
 let da="", pub="";

@@ -15,6 +15,9 @@ const next = location.pathname.split("/").pop() + location.search;
 location.href = "index.html?next=" + encodeURIComponent(next);
 return null;
 }
+let r=null; try{const {data}=await sb.from("profiles").select("ruolo").eq("id",session.user.id).maybeSingle(); r=data&&data.ruolo;}catch(_){}
+window.__ruolo=r;
+if(r!=="magazziniere"&&!/autista\.html$/.test(location.pathname)){ location.replace("autista.html"); return null; }
 return session;
 }
 const PAGINE = [["index.html", "Home", "home"], ["Cartellini_Mod0704.html", "Cartellino prodotto", "pf"],
@@ -30,7 +33,7 @@ body{padding-top:42px!important}.app{height:calc(100vh - 42px)!important}
 @media print{#gnav,#gtoast{display:none!important}body{padding-top:0!important}}`;
 document.head.appendChild(st);
 const n = document.createElement("div"); n.id = "gnav";
-n.innerHTML = PAGINE.map(([h, t, k]) => `<a href="${h}" class="${k === attiva ? "on" : ""}">${t}</a>`).join("") +
+n.innerHTML = PAGINE.filter(p => window.__ruolo === "magazziniere" || p[2] === "autista").map(([h, t, k]) => `<a href="${h}" class="${k === attiva ? "on" : ""}">${t}</a>`).join("") +
 `<div class="sp"></div><span>${esc(email || "")}</span><button id="gesci">Esci</button>`;
 document.body.prepend(n);
 n.querySelector("#gesci").onclick = async () => { await sb.auth.signOut(); location.href = "index.html"; };
