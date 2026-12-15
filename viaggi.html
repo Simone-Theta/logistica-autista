@@ -18,6 +18,11 @@
 </section>
 <section>
 <h2>Tappe del giorno <span class="muted" id="tot"></span></h2>
+<details class="card" id="man"><summary><b>+ Tappa manuale</b> <span class="muted">(ritiro stampi, materie prime… presso un fornitore)</span></summary>
+<div class="row" style="margin-top:8px"><select id="mTipo"><option value="ritiro">Ritiro presso fornitore</option><option value="consegna">Consegna manuale</option></select><input id="mNome" list="dlC" placeholder="Fornitore / cliente" style="flex:1;min-width:160px"><datalist id="dlC"></datalist></div>
+<input id="mInd" placeholder="Indirizzo (si compila da solo se è in rubrica)" style="width:100%;margin-top:6px">
+<input id="mDesc" placeholder="Cosa ritirare / consegnare (es. stampo X, 2 bancali ABS)" style="width:100%;margin-top:6px">
+<button id="mAdd" class="p" style="margin-top:8px">Aggiungi al viaggio</button></details>
 <div id="tappe"></div>
 </section>
 </div>
@@ -44,8 +49,8 @@ const {data:t,error:e2}=await sb.from("tappe").select("*").eq("giro_id",giro.id)
 if(tappe.length){const {data:c,error:e3}=await sb.from("cartellini").select("id,cliente,codice,nome,ordine,colli,pezzi,tappa_id").in("tappa_id",tappe.map(x=>x.id)); if(e3)throw e3; cart=c;}
 }
 }
-let indirizzi=new Map();
-async function caricaClienti(){ const r=await SBX.fetchAll(()=>sb.from("indirizzi_cliente").select("id,cliente,etichetta,indirizzo,predefinito").order("created_at")); indirizzi=new Map(); r.forEach(x=>{if(!indirizzi.has(x.cliente))indirizzi.set(x.cliente,[]); indirizzi.get(x.cliente).push(x)}); }
+let indirizzi=new Map(), nomi=[];
+async function caricaClienti(){ nomi=(await SBX.fetchAll(()=>sb.from("clienti").select("nome").order("nome"))).map(x=>x.nome); $("dlC").innerHTML=nomi.map(n=>'<option value="'+esc(n)+'">').join(""); const r=await SBX.fetchAll(()=>sb.from("indirizzi_cliente").select("id,cliente,etichetta,indirizzo,predefinito").order("created_at")); indirizzi=new Map(); r.forEach(x=>{if(!indirizzi.has(x.cliente))indirizzi.set(x.cliente,[]); indirizzi.get(x.cliente).push(x)}); }
 const defInd=k=>{const l=indirizzi.get(k)||[]; return (l.find(a=>a.predefinito)||l[0]||{}).indirizzo||"";};
 function disegnaDa(){
 const toks=$("q").value.trim().toUpperCase().split(/\s+/).filter(Boolean);
@@ -68,11 +73,11 @@ const colli=cart.reduce((s,c)=>s+(c.colli||0),0), pz=cart.reduce((s,c)=>s+(c.pez
 $("tot").textContent=tappe.length?`(${tappe.length} tappe · ${colli} colli · ${pz} pz)`:"";
 $("tappe").innerHTML=tappe.length?tappe.map((t,i)=>{
 const cs=cart.filter(c=>c.tappa_id===t.id), done=t.stato==="consegnato", lst=indirizzi.get(key(t.cliente))||[], cur=lst.find(a=>a.indirizzo===t.indirizzo);
-return `<div class="tappa ${t.stato}" data-t="${t.id}"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(t.cliente)}</b>
+return `<div class="tappa ${t.stato}" data-t="${t.id}"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(t.cliente)}</b>${t.tipo==="ritiro"?'<span class="tag in_viaggio">RITIRO</span>':""}
 <span class="muted">${cs.reduce((s,c)=>s+(c.colli||0),0)} colli · ${cs.reduce((s,c)=>s+(c.pezzi||0),0)} pz</span>
 ${done?`<span class="tag consegnato">Consegnato</span>`:`<button class="sm" data-a="up" ${i===0?"disabled":""}>▲</button><button class="sm" data-a="down" ${i===tappe.length-1?"disabled":""}>▼</button><button class="sm d" data-a="deltappa" title="Elimina tappa">✕</button>`}</div>
 <div class="b">${done?"":`<div class="addr"><select class="sel"><option value="">Indirizzi salvati (${lst.length})…</option>${lst.map(a=>`<option value="${a.id}" ${cur&&cur.id===a.id?"selected":""}>${esc(a.etichetta)} — ${esc(a.indirizzo)}</option>`).join("")}</select>${cur?`<input class="etic" value="${esc(cur.etichetta)}" title="Nome di questo indirizzo"><button class="sm d" data-a="deladdr" data-ad="${cur.id}" title="Elimina indirizzo salvato">✕</button>`:""}</div>`}<input class="ind" placeholder="Indirizzo di consegna (via, CAP, città)" value="${esc(t.indirizzo)}" ${done?"disabled":""}>
-<input class="note" placeholder="Note per l'autista (orari, referente…)" value="${esc(t.note)}" ${done?"disabled":""}>
+<input class="note" placeholder="Note per l'autista (orari, referente…)" value="${esc(t.note)}" ${done?"disabled":""}>${t.tipo==="ritiro"||t.descrizione?`<input class="desc" placeholder="Cosa ritirare / consegnare" value="${esc(t.descrizione)}" ${done?"disabled":""}>`:""}
 ${cs.map(c=>`<div class="c"><div class="t"><b>${esc(c.codice)}</b> ${esc(c.nome)}<small class="muted"> ${c.ordine?"· ordine "+esc(c.ordine):""}</small></div><span>${c.colli??"–"} colli · ${c.pezzi??"–"} pz</span>${done?"":`<button class="sm d" data-a="delc" data-c="${c.id}" title="Togli dal viaggio">✕</button>`}</div>`).join("")}</div></div>`;
 }).join(""):`<div class="muted card">Nessuna tappa per questa data. Seleziona i cartellini a sinistra e premi «Aggiungi al viaggio»: una tappa per cliente.</div>`;
 }
@@ -85,7 +90,7 @@ if(!giro){const {data:g,error}=await sb.from("giri").insert({data}).select().sin
 let ordine=tappe.reduce((m,t)=>Math.max(m,t.ordine),0);
 const gr=new Map(); daList.filter(r=>sel.has(r.id)).forEach(r=>{const k=key(r.cliente); if(!gr.has(k))gr.set(k,{nome:(r.cliente||"").trim()||"(senza cliente)",ids:[]}); gr.get(k).ids.push(r.id)});
 for(const [k,g] of gr){
-let t=tappe.find(x=>key(x.cliente)===k&&x.stato!=="consegnato");
+let t=tappe.find(x=>key(x.cliente)===k&&x.stato!=="consegnato"&&x.tipo!=="ritiro");
 if(!t){const {data:n,error}=await sb.from("tappe").insert({giro_id:giro.id,ordine:++ordine,cliente:g.nome,indirizzo:defInd(k)}).select().single(); if(error)throw error; t=n; tappe.push(t);}
 const {error}=await sb.from("cartellini").update({tappa_id:t.id,stato:"in_viaggio",updated_at:new Date().toISOString()}).in("id",g.ids); if(error)throw error;
 }
@@ -139,11 +144,30 @@ const {data:n,error:e2}=await sb.from("indirizzi_cliente").insert({cliente:k,eti
 l.push(n); indirizzi.set(k,l);
 }
 SBX.toast("Indirizzo salvato (anche in rubrica)"); disegnaTappe();
+} else if(e.target.classList.contains("desc")){
+t.descrizione=e.target.value.trim(); const {error}=await sb.from("tappe").update({descrizione:t.descrizione}).eq("id",t.id); if(error)throw error; SBX.toast("Descrizione salvata");
 } else if(e.target.classList.contains("note")){
 t.note=e.target.value.trim(); const {error}=await sb.from("tappe").update({note:t.note}).eq("id",t.id); if(error)throw error; SBX.toast("Nota salvata");
 }
 }catch(x){err(x)}
 });
+$("mNome").oninput=()=>{const k=key($("mNome").value); if(indirizzi.has(k)&&!$("mInd").value.trim())$("mInd").value=defInd(k)};
+$("mAdd").onclick=async()=>{
+const nome=$("mNome").value.trim().replace(/\s+/g," ").toUpperCase(); if(!nome)return SBX.toast("Scrivi il nome del fornitore o cliente");
+const ind=$("mInd").value.trim(), desc=$("mDesc").value.trim(), tipo=$("mTipo").value; $("mAdd").disabled=true;
+try{
+if(!giro){const {data:g,error}=await sb.from("giri").insert({data}).select().single(); if(error)throw error; giro=g;}
+const ordine=tappe.reduce((m,t)=>Math.max(m,t.ordine),0)+1;
+const {error}=await sb.from("tappe").insert({giro_id:giro.id,ordine,cliente:nome,indirizzo:ind,descrizione:desc,tipo}); if(error)throw error;
+const l=indirizzi.get(nome)||[];
+if(ind&&!l.some(a=>a.indirizzo===ind)){
+await sb.from("clienti").upsert({nome},{onConflict:"nome",ignoreDuplicates:true});
+const {error:e2}=await sb.from("indirizzi_cliente").insert({cliente:nome,etichetta:l.length?"Sede "+(l.length+1):"Sede",indirizzo:ind,predefinito:!l.length}); if(e2)throw e2;
+}
+$("mNome").value="";$("mInd").value="";$("mDesc").value=""; await tutto(); SBX.toast(tipo==="ritiro"?"Ritiro aggiunto":"Tappa aggiunta");
+}catch(e){err(e)}
+$("mAdd").disabled=false;
+};
 $("bPub").onclick=async()=>{
 if(!giro)return;
 const mancanti=tappe.filter(t=>!t.indirizzo.trim()).length;

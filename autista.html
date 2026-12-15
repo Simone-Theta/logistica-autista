@@ -32,17 +32,18 @@ $("prev").disabled=idx<=0; $("next").disabled=idx>=giri.length-1;
 if(!g){$("tit").textContent="Giro consegne"; $("prog").textContent=""; $("bAll").hidden=true; $("lista").innerHTML='<div class="card muted" style="text-align:center">Nessun giro pubblicato. Il magazziniere lo pubblica dalla pagina Viaggi.</div>'; return;}
 $("tit").textContent=SBX.fmtData(g.data);
 const fatte=tappe.filter(t=>t.stato==="consegnato").length;
-$("prog").textContent=`${fatte} / ${tappe.length} consegne fatte`;
+$("prog").textContent=`${fatte} / ${tappe.length} tappe fatte`;
 const m=SBX.mapsUrl(tappe.filter(t=>t.stato!=="consegnato")); $("bAll").hidden=!m; if(m)$("bAll").href=m;
 $("lista").innerHTML=tappe.map((t,i)=>{
 const cs=cart.filter(c=>c.tappa_id===t.id), done=t.stato==="consegnato";
 const mu=t.indirizzo?"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(t.indirizzo):"";
-return `<div class="tappa ${t.stato}" data-t="${t.id}"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(t.cliente)}</b>${done?`<span class="tag consegnato">Consegnato</span>`:""}</div>
+return `<div class="tappa ${t.stato}" data-t="${t.id}"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(t.cliente)}</b>${t.tipo==="ritiro"?`<span class="tag in_viaggio">RITIRO</span>`:""}${done?`<span class="tag consegnato">${t.tipo==="ritiro"?"Ritirato":"Consegnato"}</span>`:""}</div>
 <div class="b"><div class="addr">${esc(t.indirizzo)||'<span class="muted">Indirizzo mancante</span>'}</div>
+${t.descrizione?`<div style="margin-bottom:6px"><b>${t.tipo==="ritiro"?"Da ritirare":"Da consegnare"}:</b> ${esc(t.descrizione)}</div>`:""}
 ${t.note?`<div class="muted" style="margin-bottom:6px">📝 ${esc(t.note)}</div>`:""}
 ${cs.map(c=>`<div class="c"><div class="t"><b>${esc(c.codice)}</b> ${esc(c.nome)}</div><span>${c.colli??"–"} colli · ${c.pezzi??"–"} pz</span></div>`).join("")}
-<div class="c"><div class="t"><b>Totale</b></div><b>${cs.reduce((s,c)=>s+(c.colli||0),0)} colli · ${cs.reduce((s,c)=>s+(c.pezzi||0),0)} pz</b></div>
-<div class="row2">${mu?`<a class="btn" target="_blank" rel="noopener" href="${mu}">Naviga</a>`:""}<button class="${done?"":"ok"}" data-a="${done?"undo":"ok"}">${done?"Annulla":"✓ Consegnato"}</button></div></div></div>`;
+${cs.length?`<div class="c"><div class="t"><b>Totale</b></div><b>${cs.reduce((s,c)=>s+(c.colli||0),0)} colli · ${cs.reduce((s,c)=>s+(c.pezzi||0),0)} pz</b></div>`:""}
+<div class="row2">${mu?`<a class="btn" target="_blank" rel="noopener" href="${mu}">Naviga</a>`:""}<button class="${done?"":"ok"}" data-a="${done?"undo":"ok"}">${done?"Annulla":t.tipo==="ritiro"?"✓ Ritirato":"✓ Consegnato"}</button></div></div></div>`;
 }).join("")||'<div class="card muted" style="text-align:center">Nessuna tappa in questo giro.</div>';
 }
 $("lista").addEventListener("click",async e=>{
